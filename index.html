@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/x-icon" href="icono_tienda.png">
+    <title>Registrate</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        :root { 
+            --primary: #ffc400; 
+            --dark: #000000; 
+            --dark-light: #1a1a1a;
+            --text-gray: #a0a0a0;
+            --error: #ff4444;
+        }
+
+        body { 
+            font-family: 'Segoe UI', Roboto, sans-serif; 
+            background: var(--dark); 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            margin: 0; 
+            color: white;
+        }
+
+        .card { 
+            margin: 25px;
+            background: var(--dark-light); 
+            padding: 2.5rem 2rem; 
+            border-radius: 24px; 
+            box-shadow: 0 20px 40px rgba(0,0,0,0.8); 
+            width: 90%; 
+            max-width: 360px; 
+            text-align: center;
+            border: 1px solid rgba(255, 196, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 5px;
+            background: var(--primary);
+        }
+
+        h2 { color: var(--primary); margin: 0 0 0.5rem; text-transform: uppercase; letter-spacing: 2px; font-size: 1.5rem; }
+        p { color: var(--text-gray); font-size: 0.9rem;  line-height: 1.4; }
+
+        input { 
+            width: 100%; 
+            padding: 14px 16px; 
+            border: 2px solid #333; 
+            border-radius: 25px; 
+            box-sizing: border-box; 
+            background: #080808;
+            color: #fff;
+            outline: none; 
+            transition: all 0.3s;
+            font-size: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        input:focus { border-color: var(--primary); background: #000; }
+        input.invalid { border-color: var(--error); background: rgba(255, 68, 68, 0.1); }
+
+        button { 
+            width: 100%; 
+            padding: 16px; 
+            background: var(--primary); 
+            color: #000; 
+            border: none; 
+            border-radius: 25px; 
+            font-weight: 800; 
+            text-transform: uppercase;
+            cursor: pointer; 
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+        }
+
+        button:hover:not(:disabled) { background: #fff; transform: translateY(-2px); }
+        button:disabled { background: #333; color: #666; cursor: not-allowed; }
+
+        #errorMsg { 
+            color: var(--error); 
+            font-size: 0.8rem; 
+            margin-top: -0.5rem; 
+            margin-bottom: 1rem; 
+            display: none; 
+            font-weight: bold;
+        }
+
+        .hidden { display: none; }
+        .fade-in { animation: fadeIn 0.5s ease forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .step-indicator { display: flex; justify-content: center; gap: 8px; margin-bottom: 1.5rem; }
+        .dot { width: 8px; height: 8px; background: #333; border-radius: 50%; transition: 0.3s; }
+        .dot.active { background: var(--primary); width: 20px; border-radius: 4px; }
+
+        .success-icon {
+            width: 60px; height: 60px;
+            background: #43d300;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin: 0 auto 1rem;
+        }
+
+        /* Contenedor del QR */
+        #qrcode {
+            background: white;
+            padding: 15px;
+            border-radius: 15px;
+            display: inline-block;
+            margin: 15px 0;
+        }
+
+        #sync-status {
+            position: absolute;
+            bottom: 10px;
+            width: 100%;
+            left: 0;
+            font-size: 9px;
+            color: #444;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .link-span {
+            color: var(--primary);
+            cursor: pointer;
+            text-decoration: underline;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .link-span:hover {
+            color: #fff;
+            text-decoration: none;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 8px 12px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+
+        #estadogeneral {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin: 0;
+        }
+
+        .status-sin-registrar {
+            background: rgba(255, 68, 68, 0.2);
+            color: #ff4444;
+        }
+
+        .status-registrado {
+            background: rgba(255, 196, 0, 0.2);
+            color: var(--primary);
+        }
+
+        .status-validado {
+            background: rgba(67, 211, 0, 0.2);
+            color: #43d300;
+        }
+
+        .status-entregado {
+            background: rgba(0, 200, 255, 0.2);
+            color: #00c8ff;
+            border: 1px solid #00c8ff;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div style="text-align: center;">
+        <img src="logo.png" alt="Logo Restaurante" style="max-width: 220px; height: auto; margin-bottom: 10px;">
+    </div>
+
+    <div class="step-indicator">
+        <div id="dot1" class="dot active"></div>
+        <div id="dot2" class="dot"></div>
+        <div id="dot3" class="dot"></div>
+    </div>
+
+    <div id="seccionRegistro" class="fade-in">
+        <h2 id="tituloRegistro">Bienvenido</h2>
+        <p>Regístrate y obtén un <b>¡DOMICILIO GRATIS!</b></p>
+        
+        <input type="text" id="nombre" placeholder="Nombre completo" oninput="formatearNombre(this); actualizarBienvenida();">
+        <input type="email" id="correo" placeholder="Correo electrónico">
+        <input type="tel" id="telefono" placeholder="Numero de telefono" maxlength="10">
+        
+        <div id="errorMsg"></div>
+        
+        <button id="btnRegistro" onclick="enviarDatos()">OBTENER DOMICILIO GRATIS</button>
+        
+        <p style="margin-top: 1.5rem; font-size: 0.85rem;">
+            ¿Ya te registraste? <span class="link-span" onclick="mostrarConsultaEstado()">Consulta tu estado</span>
+        </p>
+    </div>
+
+    <div id="seccionVerificacion" class="hidden fade-in">
+        <h2>Verificar</h2>
+        <p>Introduce el código enviado a tu correo.</p>
+        <input type="text" id="codigoInput" placeholder="000000" maxlength="6" style="text-align: center; letter-spacing: 8px; font-weight: bold; font-size: 1.5rem; color: var(--primary);">
+        <button id="btnValidar" onclick="verificarCodigo()">Validar Cupón</button>
+    </div>
+
+    <div id="seccionExito" class="hidden fade-in">
+        <div class="success-icon">✔</div>
+        <h2>¡Felicidades!</h2>
+        <p>Registro confirmado. Muestra este QR al domiciliario para recibir tu domicilio gratis.</p>
+        
+        <div id="qrcode"></div>
+
+        <div style="border: 2px dashed var(--primary); padding: 0.8rem; border-radius: 12px; color: var(--primary); font-weight: bold; font-size: 1.1rem; margin-top: 10px;">
+            CUPÓN ACTIVADO
+        </div>
+        <p style="margin-top: 15px; font-size: 0.8rem; color: #fff;">
+            📩 Hemos enviado una copia de tu <b>código y QR</b> a tu correo electrónico para que lo uses cuando quieras.
+        </p>
+    </div>
+
+    <div id="seccionConsultaEstado" class="hidden fade-in">
+        <h2>Consultar Estado</h2>
+        <p>Ingresa tu correo para consultar el estado de tu registro.</p>
+        
+        <input type="email" id="correoConsulta" placeholder="Correo electrónico">
+        
+        <button onclick="consultarEstado()">Buscar mi registro</button>
+        <p style="margin-top: 1.5rem; font-size: 0.85rem;">
+            <span class="link-span" onclick="volver()">← Volver al registro</span>
+        </p>
+    </div>
+
+    <div id="seccionResultadoEstado" class="hidden fade-in">
+        <h2>Estado de tu registro</h2>
+        
+        <div style="text-align: left; background: #080808; padding: 1.2rem; border-radius: 12px; margin-bottom: 1rem;">
+            <p><strong>Nombre:</strong> <span id="estadoNombre">-</span></p>
+            <p><strong>Correo:</strong> <span id="estadoCorreo">-</span></p>
+            <p id="estadogeneral"><strong>Estado:</strong> <span id="estadoBadge" class="status-badge">-</span></p>
+        </div>
+
+        <div id="accionesEstado"></div>
+
+        <button onclick="volverAlConsultar()">Buscar otro registro</button>
+    </div>
+
+    <div id="sync-status">Sincronizando...</div>
+</div>
+
+<script>
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz3wc4TvNVLXlRVDM1ymrJq1S2p-jCVmxTZ0BGafLeayLHZqxttgD6AHegAL9aWonh8/exec';
+    let dbUsuarios = []; 
+    let correoGuardado = "";
+
+    async function cargarBaseDatos() {
+        try {
+            const response = await fetch(SCRIPT_URL);
+            dbUsuarios = await response.json();
+            document.getElementById('sync-status').innerText = "Sistema Actualizado: " + new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            validarDuplicados();
+        } catch (e) {
+            document.getElementById('sync-status').innerText = "Error de conexión";
+        }
+    }
+
+    window.onload = cargarBaseDatos;
+    setInterval(cargarBaseDatos, 30000);
+
+
+    function formatearNombre(input) {
+    let valor = input.value.toLowerCase();
+    input.value = valor.replace(/(^|\s)\S/g, function(l) {
+        return l.toUpperCase();
+    });
+}
+
+    function validarDuplicados() {
+        const correo = document.getElementById('correo').value.toLowerCase().trim();
+        const tel = document.getElementById('telefono').value.trim();
+        const btn = document.getElementById('btnRegistro');
+        const errorMsg = document.getElementById('errorMsg');
+
+        if (!correo && !tel) return;
+
+        const duplicado = dbUsuarios.find(u => u.correo === correo || (u.telefono && u.telefono.toString() === tel));
+
+        if (duplicado) {
+            btn.disabled = true;
+            errorMsg.style.display = 'block';
+            errorMsg.innerText = duplicado.correo === correo 
+                ? "⚠️ Este correo ya está registrado." 
+                : "⚠️ Este teléfono ya está registrado.";
+            
+            if(duplicado.correo === correo) document.getElementById('correo').classList.add('invalid');
+            if(duplicado.telefono === tel) document.getElementById('telefono').classList.add('invalid');
+        } else {
+            btn.disabled = false;
+            errorMsg.style.display = 'none';
+            document.getElementById('correo').classList.remove('invalid');
+            document.getElementById('telefono').classList.remove('invalid');
+        }
+    }
+
+    document.getElementById('correo').addEventListener('input', validarDuplicados);
+    document.getElementById('telefono').addEventListener('input', validarDuplicados);
+
+    function actualizarBienvenida() {
+        const nombre = document.getElementById('nombre').value.trim();
+        const titulo = document.getElementById('tituloRegistro');
+        
+        if (nombre) {
+            titulo.innerText = `Bienvenido, ${nombre}`;
+        } else {
+            titulo.innerText = "Bienvenido";
+        }
+    }
+
+    function actualizarPasos(paso) {
+        document.querySelectorAll('.dot').forEach((dot, idx) => {
+            dot.classList.toggle('active', idx + 1 === paso);
+        });
+    }
+
+    async function enviarDatos() {
+        const nombre = document.getElementById('nombre').value.trim();
+        correoGuardado = document.getElementById('correo').value.trim().toLowerCase();
+        const telefono = document.getElementById('telefono').value.trim();
+
+        if(!nombre || !correoGuardado || telefono.length < 10) {
+            alert("Por favor, completa los campos correctamente.");
+            return;
+        }
+
+        const btn = document.getElementById('btnRegistro');
+        btn.disabled = true;
+        btn.innerText = "Procesando...";
+
+        try {
+            await fetch(SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                body: JSON.stringify({ accion: "solicitar", nombre, correo: correoGuardado, telefono })
+            });
+            
+            setTimeout(() => {
+                document.getElementById('seccionRegistro').classList.add('hidden');
+                document.getElementById('seccionVerificacion').classList.remove('hidden');
+                document.getElementById('codigoInput').focus(); 
+                actualizarPasos(2);
+            }, 800);
+        } catch (e) {
+            alert("Error al enviar datos.");
+            btn.disabled = false;
+        }
+    }
+
+// MEJORA: Validar automáticamente al llegar a 6 dígitos
+document.getElementById('codigoInput').addEventListener('input', function(e) {
+    if (this.value.length === 6) {
+        verificarCodigo();
+    }
+});
+
+async function verificarCodigo() {
+    const codigo = document.getElementById('codigoInput').value.trim();
+    const btn = document.getElementById('btnValidar');
+    if(codigo.length < 6) return;
+
+    btn.disabled = true;
+    btn.innerText = "Verificando...";
+
+    try {
+        await fetch(SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            body: JSON.stringify({ accion: "validar", correo: correoGuardado, codigo })
+        });
+
+        setTimeout(() => {
+            document.getElementById('seccionVerificacion').classList.add('hidden');
+            document.getElementById('seccionExito').classList.remove('hidden');
+            
+            // GENERAR EL QR CON EL CÓDIGO NUMÉRICO (No el correo)
+            new QRCode(document.getElementById("qrcode"), {
+                text: codigo, // <-- Ahora usa el código de 6 dígitos
+                width: 160,
+                height: 160,
+                colorDark : "#000000",
+                colorLight : "#ffffff",
+                correctLevel : QRCode.CorrectLevel.H
+            });
+
+            actualizarPasos(3);
+            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, colors: ['#ffc400', '#ffffff'] });
+        }, 1000);
+    } catch (e) {
+        alert("Error de validación.");
+        btn.disabled = false;
+    }
+}
+
+function mostrarConsultaEstado() {
+    document.getElementById('seccionRegistro').classList.add('hidden');
+    document.getElementById('seccionConsultaEstado').classList.remove('hidden');
+    document.getElementById('correoConsulta').focus();
+}
+
+function volver() {
+    document.getElementById('seccionConsultaEstado').classList.add('hidden');
+    document.getElementById('seccionRegistro').classList.remove('hidden');
+    document.getElementById('correoConsulta').value = '';
+    document.getElementById('correoConsulta').classList.remove('invalid');
+}
+
+async function consultarEstado() {
+    const correo = document.getElementById('correoConsulta').value.trim().toLowerCase();
+    
+    if (!correo) {
+        alert("Por favor, ingresa tu correo electrónico.");
+        return;
+    }
+
+    const usuario = dbUsuarios.find(u => u.correo === correo);
+
+    if (!usuario) {
+        document.getElementById('correoConsulta').classList.add('invalid');
+        alert("No encontramos un registro con ese correo.");
+        return;
+    }
+
+    // Mostrar resultado
+    document.getElementById('seccionConsultaEstado').classList.add('hidden');
+    document.getElementById('seccionResultadoEstado').classList.remove('hidden');
+
+    document.getElementById('estadoCorreo').innerText = usuario.correo;
+    document.getElementById('estadoNombre').innerText = usuario.nombre || '-';
+
+    // Determinar y mostrar estado (compatibilidad con Apps Script)
+    let estado = (usuario.estado || '').toLowerCase();
+    let entrega = (usuario.entrega || 'VACIO').toUpperCase();
+    let estadoTexto = '';
+    let claseBadge = '';
+
+    if (entrega === 'RECLAMADA') {
+        estadoTexto = ' Entregado';
+        claseBadge = 'status-entregado';
+    } else if (estado === 'verificado') {
+        estadoTexto = ' Validado';
+        claseBadge = 'status-validado';
+    } else if (estado === 'pendiente') {
+        estadoTexto = '⏳ Registrado (sin verificar)';
+        claseBadge = 'status-registrado';
+    } else {
+        estadoTexto = '⚠️ Sin registrar';
+        claseBadge = 'status-sin-registrar';
+    }
+
+    const badgeElement = document.getElementById('estadoBadge');
+    badgeElement.innerText = estadoTexto;
+    badgeElement.className = 'status-badge ' + claseBadge;
+
+    // Mostrar acciones según el estado
+    const accionesDiv = document.getElementById('accionesEstado');
+    accionesDiv.innerHTML = '';
+
+    if (estado === 'pendiente') {
+        // Si está registrado pero no verificado, permitir validar código o reenviar
+        accionesDiv.innerHTML = `
+            <p style="color: var(--primary); margin: 1rem 0; font-size: 0.9rem;">
+                Tu registro está pendiente de verificación. Ingresa el código que recibiste en tu correo.
+            </p>
+            <input type="text" id="codigoValidarEstado" placeholder="000000" maxlength="6" style="text-align: center; letter-spacing: 8px; font-weight: bold; font-size: 1.5rem; color: var(--primary); margin-bottom: 1rem;">
+            <button onclick="validarCodigoDesdeEstado('${correo}')" style="background: var(--primary); margin-bottom: 0.8rem;">
+                 Validar código
+            </button>
+            <p style="color: var(--text-gray); margin: 0.8rem 0; font-size: 0.8rem;">
+                ¿No recibiste el código?
+            </p>
+            <button onclick="reenviarCodigo('${correo}')" style="background: transparent; border: 2px solid var(--primary); color: var(--primary); margin-bottom: 1rem;">
+                📨 Reenviar código
+            </button>
+        `;
+    } else if (estado === 'verificado') {
+        accionesDiv.innerHTML = `
+            <p style="color: #43d300; margin: 1rem 0; font-size: 0.9rem;">
+                 Tu registro está validado. Puedes reclamar tu domicilio gratis.
+            </p>
+        `;
+    } else if (entrega === 'ENTREGADO') {
+        accionesDiv.innerHTML = `
+            <p style="color: #00c8ff; margin: 1rem 0; font-size: 0.9rem;">
+                 Tu domicilio ya ha sido entregado. ¡Gracias por tu visita!
+            </p>
+        `;
+    }
+}
+
+function volverAlConsultar() {
+    document.getElementById('seccionResultadoEstado').classList.add('hidden');
+    document.getElementById('seccionConsultaEstado').classList.remove('hidden');
+    document.getElementById('correoConsulta').value = '';
+    document.getElementById('correoConsulta').classList.remove('invalid');
+}
+
+async function reenviarCodigo(correo) {
+    const btn = event.target;
+    btn.disabled = true;
+    btn.innerText = "Enviando...";
+
+    try {
+        await fetch(SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            body: JSON.stringify({ accion: "reenviar", correo: correo })
+        });
+
+        setTimeout(() => {
+            btn.disabled = false;
+            btn.innerText = "📨 Código reenviado";
+            alert(" Hemos reenviado el código de verificación a tu correo. Por favor, revisa tu bandeja de entrada.");
+            setTimeout(() => {
+                btn.innerText = "📨 Reenviar código";
+            }, 3000);
+        }, 1000);
+    } catch (e) {
+        alert("Error al reenviar el código. Por favor, intenta de nuevo.");
+        btn.disabled = false;
+    }
+}
+
+async function validarCodigoDesdeEstado(correo) {
+    const codigo = document.getElementById('codigoValidarEstado').value.trim();
+    
+    if (codigo.length < 6) {
+        alert("Por favor, ingresa los 6 dígitos del código.");
+        return;
+    }
+
+    const btn = event.target;
+    btn.disabled = true;
+    btn.innerText = "Verificando...";
+
+    try {
+        await fetch(SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            body: JSON.stringify({ accion: "validar", correo: correo, codigo: codigo })
+        });
+
+        setTimeout(() => {
+            // Recargar la base de datos para actualizar el estado
+            cargarBaseDatos();
+            
+            // Mostrar la sección de éxito con QR
+            setTimeout(() => {
+                document.getElementById('seccionResultadoEstado').classList.add('hidden');
+                document.getElementById('seccionExito').classList.remove('hidden');
+                
+                // Limpiar QR anterior si existe
+                document.getElementById('qrcode').innerHTML = '';
+                
+                // Generar nuevo QR con el código
+                new QRCode(document.getElementById("qrcode"), {
+                    text: codigo,
+                    width: 160,
+                    height: 160,
+                    colorDark : "#000000",
+                    colorLight : "#ffffff",
+                    correctLevel : QRCode.CorrectLevel.H
+                });
+
+                actualizarPasos(3);
+                confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, colors: ['#ffc400', '#ffffff'] });
+            }, 500);
+        }, 1000);
+    } catch (e) {
+        alert("Error al validar el código. Por favor, intenta de nuevo.");
+        btn.disabled = false;
+        btn.innerText = " Validar código";
+    }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/x-icon" href="icono_tienda.png">
+    <title>Valida</title>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+        :root {
+            --primary: #ffc400;
+            --dark: #000;
+            --card: #1a1a1a;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: var(--dark);
+            color: white;
+            margin: 0;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: auto;
+        }
+
+        #reader {
+            width: 100%;
+            border-radius: 15px;
+            overflow: hidden;
+            background: #111111;
+        }
+
+        #reader button,
+        .custom-file-upload {
+            background: var(--primary) !important;
+            color: black !important;
+            border: none !important;
+            padding: 12px 15px !important;
+            border-radius: 8px !important;
+            font-weight: bold !important;
+            text-transform: uppercase !important;
+            cursor: pointer !important;
+            margin: 10px 0 !important;
+            display: inline-block;
+            font-size: 0.8rem;
+        }
+
+        #reader__dashboard_section_csr span {
+            display: none;
+        }
+
+        /* Estilos del Modal (de validar.html) */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .info-card {
+            background: var(--card);
+            width: 90%;
+            max-width: 400px;
+            padding: 25px;
+            margin: 5px;
+            border-radius: 20px;
+            text-align: center;
+            position: relative;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 24px;
+            color: #666;
+            cursor: pointer;
+        }
+
+#manualCode {
+            width: 100%;
+            padding: 15px;
+            border-radius: 25px;
+            border: 2px solid #333;
+            background: #080808;
+            color: var(--primary); /* Los números resaltarán en amarillo */
+            box-sizing: border-box;
+            margin: 15px 0;
+            font-size: 2rem; /* Aumentamos el tamaño */
+            text-align: center;
+            letter-spacing: 15px; /* Crea el efecto de separación entre dígitos */
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+            outline: none;
+            /* Efecto de "casillas" usando un degradado de fondo */
+            background-position: bottom;
+            background-size: 40px 2px;
+            background-repeat: repeat-x;
+        }
+
+        #manualCode:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 15px rgba(255, 196, 0, 0.2);
+            background-color: #111;
+        }
+
+        /* Estilo para el placeholder más pequeño que los números */
+        #manualCode::placeholder {
+            letter-spacing: normal;
+            font-size: 1rem;
+            color: #444;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        /* Estilos de inputs y botones */
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #333;
+            background: #080808;
+            color: white;
+            box-sizing: border-box;
+            margin: 10px 0;
+            font-size: 1.2rem;
+            text-align: center;
+        }
+
+        .btn-action {
+            width: 100%;
+            padding: 15px;
+            border-radius: 10px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        .btn-search {
+            background: #333;
+            color: white;
+            margin-bottom: 10px;
+        }
+
+        .btn-claim {
+            background: var(--primary);
+            color: black;
+            font-size: 1.2rem;
+            margin-top: 10px;
+        }
+
+        .btn-back {
+            background: #444;
+            color: white;
+            margin-top: 10px;
+            font-size: 0.9rem;
+        }
+
+        .btn-claim:disabled {
+            background: #222;
+            color: #555;
+            border: 1px solid #333;
+        }
+
+        /* Badges de estado */
+        .status-badge {
+            display: inline-block;
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .status-ready {
+            background: #28a745;
+            color: white;
+        }
+
+        .status-used {
+            background: #dc3545;
+            color: white;
+        }
+
+        .status-pending {
+            background: #ff8800;
+            color: white;
+        }
+
+        /* Estilo de fechas (de domiciliarios.html) */
+        .fecha-box {
+            background: #000;
+            padding: 12px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border: 1px solid #222;
+            text-align: left;
+        }
+
+        .fecha-info {
+            font-size: 0.8rem;
+            color: #888;
+            margin: 5px 0;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .fecha-label {
+            font-weight: bold;
+            color: var(--primary);
+            text-transform: uppercase;
+            font-size: 0.7rem;
+        }
+
+        .fecha-valor {
+            color: #fff;
+        }
+
+        #qr-input-file {
+            display: none;
+        }
+
+        #update-toast {
+            position: fixed;
+            bottom: 10px;
+            right: 10px;
+            font-size: 10px;
+            color: #444;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <div style="text-align: center; margin-bottom: 15px;">
+            <img src="logo.png" alt="Logo" style="max-width: 100px; height: auto;">
+        </div>
+
+        <h2 style="color: var(--primary); text-align: center; letter-spacing: 1px; margin-top: 0;">ESCANEA</h2>
+
+
+<div style="text-align: center; margin-bottom: 10px;">
+        <button id="btnCamaraControl" class="btn-action" 
+            style="background: #1a1a1a; color: #888; width: auto; padding: 8px 15px; font-size: 0.7rem; border: 1px solid #333;" 
+            onclick="forzarEncendidoCamara()">
+            📷 RE-INICIAR CÁMARA (MANUAL)
+        </button>
+    </div>
+
+        <div id="reader"></div>
+
+        <div style="text-align: center; margin-top: 10px;">
+            <label for="qr-input-file" class="custom-file-upload">📷 Subir imagen de QR</label>
+            <input type="file" id="qr-input-file" accept="image/*">
+        </div>
+
+        <p style="text-align: center; color: #666; margin-top: 15px;">— O INGRESO MANUAL —</p>
+        <input type="tel" id="manualCode" placeholder="Escribe el código" maxlength="6"
+            oninput="this.value = this.value.replace(/[^0-9]/g, '');">
+        <button class="btn-action btn-search" onclick="buscarCodigoManual()">Buscar Cliente</button>
+    </div>
+
+    <div id="modalResult" class="modal-overlay">
+        <div class="info-card">
+            <span class="close-modal" onclick="cerrarModal()">&times;</span>
+            <div id="statusBadge" class="status-badge"></div>
+
+            <h2 id="resNombre" style="margin: 5px 0; color: #fff; font-size: 1.5rem;">-</h2>
+            <p id="resCorreo" style="color: #aaa; margin: 2px 0; font-size: 0.9rem;"></p>
+            <p id="resTel" style="color: var(--primary); font-weight: bold; margin: 5px 0;"></p>
+
+            <div class="fecha-box">
+                <div class="fecha-info">
+                    <span class="fecha-label">📅 Registro:</span>
+                    <span id="resFechaReg" class="fecha-valor">-</span>
+                </div>
+                <div class="fecha-info">
+                    <span class="fecha-label">📦 Entregado:</span>
+                    <span id="resFechaEnt" class="fecha-valor">-</span>
+                </div>
+            </div>
+
+            <hr style="border: 0; border-top: 1px solid #333; margin: 15px 0;">
+
+            <button id="btnEntregar" class="btn-action btn-claim" onclick="marcarComoEntregado()">✅ CONFIRMAR
+                ENTREGA</button>
+            <button class="btn-action btn-back" onclick="cerrarModal()">VOLVER A ESCANEAR</button>
+        </div>
+    </div>
+
+    <div id="update-toast">Sincronizado</div>
+
+    <script>
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz3wc4TvNVLXlRVDM1ymrJq1S2p-jCVmxTZ0BGafLeayLHZqxttgD6AHegAL9aWonh8/exec';
+        let currentCode = "";
+        let dbLocal = [];
+        let camaraIniciada = false;
+        const html5QrCode = new Html5Qrcode("reader");
+
+        // Formateador de fechas ISO a Local
+        // Formateador de fechas personalizado: lunes 20, febrero 2026, 2:00 am
+        function formatearFecha(fechaISO) {
+            if (!fechaISO || fechaISO.trim() === "" || fechaISO.includes("1970")) return "Pendiente";
+            try {
+                const d = new Date(fechaISO);
+                if (isNaN(d.getTime())) return "Pendiente";
+
+                // Opciones para el día de la semana y fecha
+                const opcionesFecha = {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric'
+                };
+
+                // Opciones para la hora
+                const opcionesHora = {
+                    hour: 'numeric',
+                    minute: '2-digit',
+                    hour12: true
+                };
+
+                let fechaFormateada = d.toLocaleDateString('es-ES', opcionesFecha);
+                let horaFormateada = d.toLocaleTimeString('es-ES', opcionesHora);
+
+                // Ajuste manual para que se vea: "día número, mes año, hora"
+                // Reemplazamos " de " por espacios o comas según tu ejemplo
+                fechaFormateada = fechaFormateada.replace(" de ", " ").replace(" de ", " ");
+
+                // Unimos todo: lunes 20, febrero 2026, 2:00 am
+                const partes = fechaFormateada.split(" ");
+                // partes[0]=día, partes[1]=número, partes[2]=mes, partes[3]=año
+                return `${partes[0]} ${partes[1]}, ${partes[2]} ${partes[3]}, ${horaFormateada.toLowerCase()}`;
+
+            } catch (e) {
+                return "Pendiente";
+            }
+        }
+
+        async function cargarDatos() {
+            try {
+                const r = await fetch(SCRIPT_URL);
+                dbLocal = await r.json();
+                document.getElementById('update-toast').innerText = "Sincronizado: " + new Date().toLocaleTimeString('es-ES', { hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase();
+            } catch (e) {
+                document.getElementById('update-toast').innerText = "Error de conexión";
+            }
+        }
+
+        cargarDatos();
+        setInterval(cargarDatos, 30000); // Sincronización automática cada 30 seg
+
+
+
+    // Función principal para encender la cámara
+    async function iniciarCamara() {
+        try {
+            const cameras = await Html5Qrcode.getCameras();
+            if (cameras && cameras.length) {
+                // Si hay más de una, usa la 1 (trasera), si no, la 0 (frontal/laptop)
+                const camId = cameras.length > 1 ? cameras[1].id : cameras[0].id;
+                
+                await html5QrCode.start(camId, { fps: 15, qrbox: 250 }, (text) => {
+                    buscarCodigo(text);
+                });
+                
+                camaraIniciada = true;
+                document.getElementById('btnCamaraControl').innerText = "🛑 DETENER CÁMARA";
+            }
+        } catch (err) {
+            console.error("Error al iniciar cámara:", err);
+            document.getElementById('btnCamaraControl').innerText = "⚠️ REINTENTAR CÁMARA";
+        }
+    }
+
+    // Función para el botón manual (Apaga y prende)
+    async function forzarEncendidoCamara() {
+        if (camaraIniciada) {
+            await html5QrCode.stop();
+            camaraIniciada = false;
+            document.getElementById('btnCamaraControl').innerText = "📷 ENCENDER CÁMARA";
+        } else {
+            iniciarCamara();
+        }
+    }
+
+    // EJECUCIÓN AUTOMÁTICA AL CARGAR
+    iniciarCamara();
+
+        function cerrarModal() {
+            document.getElementById('modalResult').style.display = 'none';
+            document.getElementById('manualCode').value = "";
+        }
+
+        // Buscador Manual
+        function buscarCodigoManual() {
+            const codigo = document.getElementById('manualCode').value.trim();
+            if (codigo.length > 0) buscarCodigo(codigo);
+        }
+
+        // Auto-búsqueda al escribir 6 dígitos
+        document.getElementById('manualCode').addEventListener('input', function (e) {
+            // Limpia cualquier letra que intente entrar
+            this.value = this.value.replace(/[^0-9]/g, '');
+
+            // Si llega a 6 dígitos, busca automáticamente
+            if (this.value.trim().length === 6) {
+                buscarCodigo(this.value.trim());
+            }
+        });
+
+        function buscarCodigo(codigo) {
+            if (!codigo) return;
+            currentCode = codigo.toString().trim();
+            const cliente = dbLocal.find(u => u.codigo === currentCode);
+
+            if (!cliente) {
+                alert("❌ Código " + currentCode + " no encontrado.");
+                return;
+            }
+
+            // Llenar Modal
+            document.getElementById('modalResult').style.display = 'flex';
+            document.getElementById('resNombre').innerText = cliente.nombre;
+            document.getElementById('resCorreo').innerText = cliente.correo;
+            document.getElementById('resTel').innerText = cliente.telefono;
+
+            // Fechas del JSON (fecha y fechaEntrega)
+            document.getElementById('resFechaReg').innerText = formatearFecha(cliente.fecha);
+            document.getElementById('resFechaEnt').innerText = formatearFecha(cliente.fechaEntrega);
+
+            const badge = document.getElementById('statusBadge');
+            const btn = document.getElementById('btnEntregar');
+            const entregaStatus = (cliente.entrega || "").toUpperCase();
+
+            if (entregaStatus === "ENTREGADO" || entregaStatus === "RECLAMADA") {
+                badge.innerText = "ENTREGA FINALIZADA";
+                badge.className = "status-badge status-used";
+                btn.disabled = true;
+                btn.style.opacity = "0.5";
+                btn.innerText = "🚫 YA SE ENTREGÓ";
+            } else if (cliente.estado !== "VERIFICADO") {
+                badge.innerText = "SIN VERIFICAR";
+                badge.className = "status-badge status-pending";
+                btn.disabled = true;
+                btn.style.opacity = "0.5";
+                btn.innerText = "⚠️ FALTA VALIDAR EMAIL";
+            } else {
+                badge.innerText = "¡LISTO PARA ENTREGAR!";
+                badge.className = "status-badge status-ready";
+                btn.disabled = false;
+                btn.style.opacity = "1";
+                btn.innerText = "✅ CONFIRMAR ENTREGA";
+            }
+        }
+
+        async function marcarComoEntregado() {
+            if (!confirm("¿Registrar entrega ahora?")) return;
+            const btn = document.getElementById('btnEntregar');
+            btn.disabled = true;
+            btn.innerText = "Cargando...";
+
+            try {
+                await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    body: JSON.stringify({ accion: "reclamar", codigo: currentCode })
+                });
+
+                // Actualización local inmediata
+                const index = dbLocal.findIndex(u => u.codigo === currentCode);
+                if (index !== -1) {
+                    dbLocal[index].entrega = "ENTREGADO";
+                    dbLocal[index].fechaEntrega = new Date().toISOString();
+                }
+
+                alert("✨ ¡Excelente! Entrega registrada.");
+                cerrarModal();
+                cargarDatos();
+            } catch (e) {
+                alert("Error de conexión");
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+
+</html>
