@@ -384,27 +384,36 @@ document.getElementById('codigoInput').addEventListener('input', function(e) {
 });
 
 async function verificarCodigo() {
-    const codigo = document.getElementById('codigoInput').value.trim();
+    const codigoInput = document.getElementById('codigoInput');
+    const codigo = codigoInput.value.trim();
     const btn = document.getElementById('btnValidar');
+    
     if(codigo.length < 6) return;
 
     btn.disabled = true;
     btn.innerText = "Verificando...";
 
     try {
-        await fetch(SCRIPT_URL, {
+        // ELIMINAMOS mode: 'no-cors' para poder leer la respuesta JSON
+        const response = await fetch(SCRIPT_URL, {
             method: 'POST',
-            mode: 'no-cors',
-            body: JSON.stringify({ accion: "validar", correo: correoGuardado, codigo })
+            body: JSON.stringify({ 
+                accion: "validar", 
+                correo: correoGuardado, 
+                codigo: codigo 
+            })
         });
 
-        setTimeout(() => {
+        const resultado = await response.json();
+
+        if (resultado.status === "success") {
+            // SOLO SI EL SERVIDOR CONFIRMA ÉXITO:
             document.getElementById('seccionVerificacion').classList.add('hidden');
             document.getElementById('seccionExito').classList.remove('hidden');
             
-            // GENERAR EL QR CON EL CÓDIGO NUMÉRICO (No el correo)
+            document.getElementById("qrcode").innerHTML = ""; 
             new QRCode(document.getElementById("qrcode"), {
-                text: codigo, // <-- Ahora usa el código de 6 dígitos
+                text: codigo,
                 width: 160,
                 height: 160,
                 colorDark : "#000000",
@@ -414,10 +423,19 @@ async function verificarCodigo() {
 
             actualizarPasos(3);
             confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, colors: ['#ffc400', '#ffffff'] });
-        }, 1000);
+        } else {
+            // SI EL CÓDIGO ES INCORRECTO:
+            alert("❌ Código incorrecto. Revisa tu correo electrónico.");
+            codigoInput.value = "";
+            codigoInput.focus();
+            btn.disabled = false;
+            btn.innerText = "Validar Cupón";
+        }
     } catch (e) {
-        alert("Error de validación.");
+        console.error(e);
+        alert("Error de conexión.");
         btn.disabled = false;
+        btn.innerText = "Validar Cupón";
     }
 }
 
@@ -551,7 +569,8 @@ async function reenviarCodigo(correo) {
 }
 
 async function validarCodigoDesdeEstado(correo) {
-    const codigo = document.getElementById('codigoValidarEstado').value.trim();
+    const input = document.getElementById('codigoValidarEstado');
+    const codigo = input.value.trim();
     
     if (codigo.length < 6) {
         alert("Por favor, ingresa los 6 dígitos del código.");
@@ -563,42 +582,40 @@ async function validarCodigoDesdeEstado(correo) {
     btn.innerText = "Verificando...";
 
     try {
-        await fetch(SCRIPT_URL, {
+        const response = await fetch(SCRIPT_URL, {
             method: 'POST',
-            mode: 'no-cors',
             body: JSON.stringify({ accion: "validar", correo: correo, codigo: codigo })
         });
 
-        setTimeout(() => {
-            // Recargar la base de datos para actualizar el estado
-            cargarBaseDatos();
-            
-            // Mostrar la sección de éxito con QR
-            setTimeout(() => {
-                document.getElementById('seccionResultadoEstado').classList.add('hidden');
-                document.getElementById('seccionExito').classList.remove('hidden');
-                
-                // Limpiar QR anterior si existe
-                document.getElementById('qrcode').innerHTML = '';
-                
-                // Generar nuevo QR con el código
-                new QRCode(document.getElementById("qrcode"), {
-                    text: codigo,
-                    width: 160,
-                    height: 160,
-                    colorDark : "#000000",
-                    colorLight : "#ffffff",
-                    correctLevel : QRCode.CorrectLevel.H
-                });
+        const resultado = await response.json();
 
-                actualizarPasos(3);
-                confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, colors: ['#ffc400', '#ffffff'] });
-            }, 500);
-        }, 1000);
+        if (resultado.status === "success") {
+            await cargarBaseDatos();
+            
+            document.getElementById('seccionResultadoEstado').classList.add('hidden');
+            document.getElementById('seccionExito').classList.remove('hidden');
+            document.getElementById('qrcode').innerHTML = '';
+            
+            new QRCode(document.getElementById("qrcode"), {
+                text: codigo,
+                width: 160,
+                height: 160,
+                colorDark : "#000000",
+                colorLight : "#ffffff",
+                correctLevel : QRCode.CorrectLevel.H
+            });
+
+            actualizarPasos(3);
+            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, colors: ['#ffc400', '#ffffff'] });
+        } else {
+            alert("❌ Código incorrecto.");
+            btn.disabled = false;
+            btn.innerText = "Validar código";
+        }
     } catch (e) {
-        alert("Error al validar el código. Por favor, intenta de nuevo.");
+        alert("Error al conectar con el servidor.");
         btn.disabled = false;
-        btn.innerText = " Validar código";
+        btn.innerText = "Validar código";
     }
 }
 </script>
